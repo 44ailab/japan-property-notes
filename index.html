@@ -657,6 +657,14 @@
               <p class="note">That split — due at closing vs. billed months later — is the part buyers get wrong. The second bill surprises people who spent their whole budget on the purchase. Sanity check: a used property bought through a brokerage commonly lands at 6–8% on top of the price (SUUMO). Far outside that band, re-check your inputs.</p>
 
               <p class="verdict" id="verdict" aria-live="polite"></p>
+              <div class="partner-cta" id="calcResultCta">
+                <h3>Considering an investment property in Japan?</h3>
+                <p>Japan Real Estate is a licensed Tokyo brokerage (Real Estate Transaction Business, Governor of Tokyo (1) No. 113344) that works with overseas buyers in English.</p>
+                <p>Registration is free. Sign in with LinkedIn or Google.</p>
+                <p class="disclosure-line">Disclosure: This is a referral link. I may receive a fee if you complete a qualifying property purchase.</p>
+                <a class="btn" data-placement="calc_result" href="https://japan-real-estate.com/r/XKRR7X/web/en" target="_blank" rel="noopener noreferrer">Register free &amp; get matched listings</a>
+                <p class="disclosure-line">I only make introductions. I am not a real estate agent. All licensed brokerage services are handled by Japan Real Estate LLC.</p>
+              </div>
               <div class="dl-row">
                 <button type="button" class="ghost-btn" id="dlBtn" style="border:1px solid var(--hair);padding:10px 16px;text-decoration:none">Download this breakdown (.txt)</button>
                 <a class="ghost-btn" href="#sample" style="border:1px solid var(--hair);padding:10px 16px;text-decoration:none;display:inline-flex;align-items:center;min-height:44px">Get the free sample with this worksheet →</a>
@@ -1552,6 +1560,51 @@
       });
 
       calc();
+
+      // Intervention 1 (2026-12-15): calculator funnel measurement.
+      // Events carry page_path only — never input amounts or personal data.
+      // Test operations use ?test_flag=1 and are flagged so they can be
+      // separated from real reader data in GA4.
+      const isTestFlag = new URLSearchParams(location.search).has("test_flag");
+      const fireCalcEvent = (name, extra) => {
+        if (typeof gtag !== "function") return;
+        const params = Object.assign({ page_path: location.pathname }, extra || {});
+        if (isTestFlag) params.test_flag = "1";
+        gtag("event", name, params);
+      };
+      let calcStarted = false;
+      let calcResultShown = false;
+      const noteCalcResult = () => {
+        if (!calcStarted || calcResultShown) return;
+        if (parseYen(inputs.price) > 0) {
+          calcResultShown = true;
+          fireCalcEvent("calculator_result");
+        }
+      };
+      const markCalcStart = () => {
+        if (!calcStarted) {
+          calcStarted = true;
+          fireCalcEvent("calculator_start");
+        }
+        noteCalcResult();
+      };
+      Object.values(inputs).forEach((el) => {
+        el.addEventListener("input", markCalcStart);
+      });
+      ["ex10", "ex30", "helper"].forEach((id) => {
+        const b = $(id);
+        if (b) b.addEventListener("click", markCalcStart);
+      });
+      // Result-area CTA: dedicated listener identifies the placement and
+      // stops propagation so the shared document-level handler does not
+      // fire a second jre_referral_click for the same click.
+      const calcCta = document.querySelector('a[data-placement="calc_result"]');
+      if (calcCta) {
+        calcCta.addEventListener("click", (e) => {
+          e.stopPropagation();
+          fireCalcEvent("jre_referral_click", { link_url: calcCta.href, placement: "calc_result" });
+        });
+      }
 
       // FAQ marker: + when closed, – when open
       document.querySelectorAll("details.faq-item").forEach((d) => {
